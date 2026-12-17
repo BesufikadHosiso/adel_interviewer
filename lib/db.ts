@@ -15,6 +15,18 @@ export type StoredMessage = {
   phase: PhaseNumber;
 };
 
+export type AdminInterviewListItem = {
+  id: string;
+  phase: PhaseNumber;
+  status: InterviewStatus;
+  created_at: string;
+  summary_at: string | null;
+};
+
+export type AdminInterviewDetail = AdminInterviewListItem & {
+  summary: string | null;
+};
+
 const supabaseUrl = process.env.SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
 
@@ -92,6 +104,69 @@ export async function getInterview(id: string): Promise<Interview | null> {
   return rows[0] ?? null;
 }
 
+export async function listInterviews(): Promise<AdminInterviewListItem[]> {
+  const { url } = requireConfig();
+
+  const response = await fetch(
+    `${url}/rest/v1/interviews?select=id,phase,status,created_at,summary_at&order=created_at.desc`,
+    { headers: authHeaders(), cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not load interviews (${response.status})`);
+  }
+
+  return response.json();
+}
+
+export async function getAdminInterview(
+  id: string,
+): Promise<AdminInterviewDetail | null> {
+  const { url } = requireConfig();
+
+  const response = await fetch(
+    `${url}/rest/v1/interviews?id=eq.${encodeURIComponent(id)}&select=id,phase,status,created_at,summary,summary_at`,
+    { headers: authHeaders(), cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not load interview (${response.status})`);
+  }
+
+  const rows: AdminInterviewDetail[] = await response.json();
+  return rows[0] ?? null;
+}
+
+export async function getFirstAnswers(
+  interviewIds: string[],
+): Promise<Record<string, string>> {
+  if (interviewIds.length === 0) {
+    return {};
+  }
+
+  const { url } = requireConfig();
+  const ids = interviewIds.join(",");
+
+  const response = await fetch(
+    `${url}/rest/v1/messages?interview_id=in.(${ids})&sender=eq.leader&phase=eq.1&select=interview_id,content&order=id.asc`,
+    { headers: authHeaders(), cache: "no-store" },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not load first answers (${response.status})`);
+  }
+
+  const rows: { interview_id: string; content: string }[] =
+    await response.json();
+  const answers: Record<string, string> = {};
+  for (const row of rows) {
+    if (!(row.interview_id in answers)) {
+      answers[row.interview_id] = row.content;
+    }
+  }
+  return answers;
+}
+
 export async function getMessages(
   interviewId: string,
 ): Promise<StoredMessage[]> {
@@ -142,6 +217,33 @@ export async function addMessage(
     throw new Error("Could not save message: empty response");
   }
   return message;
+}
+
+export async function saveSummary(
+  id: string,
+  summary: string,
+): Promise<{ summary: string; summaryAt: string }> {
+  const { url } = requireConfig();
+  const summaryAt = new Date().toISOString();
+
+  const response = await fetch(
+    `${url}/rest/v1/interviews?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: authHeaders({
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      }),
+      body: JSON.stringify({ summary, summary_at: summaryAt }),
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not save summary (${response.status})`);
+  }
+
+  return { summary, summaryAt };
 }
 
 export async function updateInterview(

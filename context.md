@@ -7,7 +7,8 @@ This is **not** the final school app.
 
 ## Users
 - Leaders: answer questions, mostly on phones. No account.
-- Developer: reads results in the Supabase dashboard.
+- Developer: reads results and AI summaries in the private `/admin`
+  dashboard (password-protected).
 
 ## Phases
 | # | Name | Goal | Opening question |
@@ -17,4 +18,5 @@ This is **not** the final school app.
 | 3 | Current solution | How it is handled now, what failed, what "solved" looks like | How do you handle this problem today? |
 
 ## Out of scope
-Login accounts, announcements, payments, Telegram, admin dashboard.
+Leader login accounts, announcements, payments, Telegram.
+The private developer dashboard is now in scope (see `dashboard-plan.md`).

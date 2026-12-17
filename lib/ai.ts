@@ -1,5 +1,5 @@
 import type { PhaseNumber } from "@/lib/phases";
-import { buildInterviewerPrompt } from "@/lib/prompt";
+import { buildInterviewerPrompt, buildSummaryPrompt } from "@/lib/prompt";
 
 export type AiReply = {
   question: string;
@@ -14,6 +14,8 @@ type AskInput = {
 
 const MAX_QUESTION_LENGTH = 300;
 const TIMEOUT_MS = 20_000;
+const MAX_SUMMARY_LENGTH = 4000;
+const SUMMARY_TIMEOUT_MS = 30_000;
 
 function readConfig() {
   const baseUrl = process.env.AI_BASE_URL;
@@ -152,4 +154,61 @@ export async function getFollowUp(input: AskInput): Promise<AiReply> {
   }
 
   return { question: "Can you give me an example?", phaseDone: false };
+}
+
+async function summarizeOnce(history: string): Promise<string | null> {
+  const { baseUrl, apiKey, model } = readConfig();
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      max_tokens: 500,
+      messages: [
+        { role: "system", content: buildSummaryPrompt(history) },
+        { role: "user", content: "Summarize the interview now." },
+      ],
+    }),
+    signal: AbortSignal.timeout(SUMMARY_TIMEOUT_MS),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data: unknown = await response.json();
+  const content = readContent(data);
+  if (typeof content !== "string") {
+    return null;
+  }
+
+  const summary = content.trim();
+  if (!summary) {
+    return null;
+  }
+  return summary.slice(0, MAX_SUMMARY_LENGTH);
+}
+
+/** Summarize the interview. Tries once, retries once, then returns null. */
+export async function summarizeInterview(
+  history: string,
+): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const summary = await summarizeOnce(history);
+      if (summary) {
+        return summary;
+      }
+    } catch {
+      // Retry once, then report failure.
+    }
+  }
+
+  return null;
 }

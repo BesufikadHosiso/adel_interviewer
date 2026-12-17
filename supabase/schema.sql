@@ -18,6 +18,10 @@ create table if not exists messages (
   created_at timestamptz not null default now()
 );
 
+-- Dashboard summary fields (safe to re-run).
+alter table interviews add column if not exists summary text;
+alter table interviews add column if not exists summary_at timestamptz;
+
 -- Makes loading one interview's chat fast.
 create index if not exists messages_interview_created_idx
   on messages (interview_id, created_at);

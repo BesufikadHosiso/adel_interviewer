@@ -8,3 +8,8 @@
 - [x] 6. AI follow-ups and phase control
 - [x] 7. Errors, limits and mobile design
 - [x] 8. Security test, then deploy
+- [x] 9. Admin login, signed cookie and server checks
+- [x] 10. Interview list page (`/admin`)
+- [x] 11. Interview detail page (`/admin/[id]`)
+- [x] 12. Summary button and saved summaries
+- [x] 13. Dashboard security test, mobile pass and docs
