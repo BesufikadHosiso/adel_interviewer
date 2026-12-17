@@ -33,7 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("discovery-notice-v1")==="1")document.documentElement.dataset.noticeSeen="1"}catch(e){}`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
