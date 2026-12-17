@@ -7,4 +7,4 @@
 - [x] 5. Save every message; reload keeps the chat
 - [x] 6. AI follow-ups and phase control
 - [x] 7. Errors, limits and mobile design
-- [ ] 8. Security test, then deploy
+- [x] 8. Security test, then deploy
